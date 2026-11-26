@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Poppins:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-image: url("background.jpg");
+      background-size: cover;
+      font-family: "Poppins", sans-serif;
+      overflow: hidden;
+      padding: 20px;
+      user-select: none;
+    }
+
+    /* Tombol Kontrol Musik */
+    .music-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 1px solid rgba(225, 29, 72, 0.2);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      color: #be185d;
+      font-family: "Poppins", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(190, 24, 93, 0.12);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .music-btn:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .music-icon {
+      display: inline-block;
+      font-size: 1rem;
+    }
+
+    .music-btn.playing .music-icon {
+      animation: spinNote 3s linear infinite;
+    }
+
+    @keyframes spinNote {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .scene.letter-pull {
+      transform: translateY(75px);
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 350px;
+      height: 200px;
+      cursor: pointer;
+      perspective: 1000px;
+      filter: drop-shadow(0 18px 30px rgba(190, 24, 93, 0.18));
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: #db6b83;
+      border-radius: 0 0 12px 12px;
+      z-index: 1;
+    }
+
+    /* Kertas Surat */
+    .letter {
+      position: absolute;
+      left: 20px;
+      bottom: 12px;
+      width: 320px;
+      height: 175px;
+      background-color: #fffdf8;
+      background-image: (
+        transparent,
+        transparent 27px,
+        #f3e8ee 28px
+      );
+      border-radius: 8px;
+      padding: 20px 20px 26px 20px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      border: 1px solid #f5e1e9;
+      z-index: 2;
+      overflow: hidden;
+      transform-origin: center center;
+      transition:
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.55s ease;
+    }
+
+    /* Tahap 1: Kertas ditarik keluar dari dalam amplop */
+    .scene.letter-pull .letter {
+      height: 245px;
+      transform: translateY(-195px) scale(1);
+    }
+
+    /* Membawa kertas ke lapisan paling depan setelah keluar dari amplop */
+    .scene.letter-front .letter {
+      z-index: 6;
+    }
+
+    /* Tahap 2: Kertas zoom 30% (scale 1.3) agar fokus & mudah dibaca */
+    .scene.letter-zoom .letter {
+      transform: translateY(-75px) scale(1.3);
+      box-shadow: 0 24px 50px rgba(157, 23, 77, 0.25);
+      overflow-y: auto;
+    }
+
+    .letter-content {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
+    }
+
+    .scene.letter-pull .letter-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .letter-title {
+      font-family: "Caveat", cursive;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #be185d;
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+
+    .letter-body {
+      font-family:"Courier New";
+      font-size: 0.84rem;
+      line-height: 1.65;
+      color: #3a061e;
+      margin-bottom: 12px;
+    }
+
+    .letter-sign {
+      font-family: "Caveat", cursive;
+      font-size: 1.22rem;
+      font-weight: 600;
+      color: #db2777;
+      text-align: right;
+    }
+
+    .pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .pocket-left {
+      position: absolute;
+      inset: 0;
+      background: #f497ad;
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+      border-radius: 0 0 0 12px;
+    }
+
+    .pocket-right {
+      position: absolute;
+      inset: 0;
+      background: #f28ba3;
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+      border-radius: 0 0 12px 0;
+    }
+
+    .pocket-bottom {
+      position: absolute;
+      inset: 0;
+      background: #f9a8bc;
+      clip-path: polygon(0 100%, 50% 44%, 100% 100%);
+      border-radius: 0 0 12px 12px;
+    }
+
+    .flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 118px;
+      background: #f47292;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      z-index: 4;
+      transition: transform 0.55s ease, z-index 0s 0.22s;
+    }
+
+    .scene.flap-open .flap {
+      transform: rotateX(180deg);
+      z-index: 0;
+      transition: transform 0.55s ease, z-index 0s 0.22s;
+    }
+
+    .seal {
+      position: absolute;
+      top: 105px;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      width: 44px;
+      height: 44px;
+      background: #e11d48;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      box-shadow: 0 4px 10px rgba(225, 29, 72, 0.35);
+      border: 2px solid #ffe4e6;
+      transition: transform 0.3s ease 0.25s, opacity 0.3s ease 0.25s;
+    }
+
+    .seal svg {
+      width: 22px;
+      height: 22px;
+      fill: #ffffff;
+    }
+
+    .scene.flap-open .seal {
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .controls {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    .hint-text {
+      font-size: 0.9rem;
+      color: #9d174d;
+      font-weight: 500;
+      animation: pulse 1.8s infinite;
+      cursor: pointer;
+    }
+
+    .close-btn {
+      display: none;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 999px;
+      background: #e11d48;
+      color: #ffffff;
+      font-family: "Poppins", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.28);
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .close-btn:hover {
+      background: #be123c;
+      transform: translateY(-1px);
+    }
+
+    .close-btn:active {
+      transform: scale(0.96);
+    }
+
+    .scene.flap-open .hint-text {
+      display: none;
+    }
+
+    .scene.letter-zoom .close-btn {
+      display: inline-block;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 0.55;
+        transform: translateY(0);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-3px);
+      }
+    }
+
+    .floating-heart {
+      position: fixed;
+      font-size: 1.2rem;
+      pointer-events: none;
+      z-index: 10;
+      animation: floatUp 2.2s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0.6) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-180px) scale(1.3) rotate(25deg);
+      }
+    }
+
+    /* Efek Burung Terbang Saat Awal Buka */
+    .bird {
+      position: fixed;
+      left: -80px;
+      z-index: 40;
+      pointer-events: none;
+      animation: flyAcross var(--fly-duration, 6s) linear var(--fly-delay, 0s) forwards;
+      opacity: 0;
+    }
+
+    .bird-svg {
+      width: 46px;
+      height: 26px;
+      fill: #1f10a4;
+      transform-origin: 50% 60%;
+      animation: flapWings var(--flap-speed, 0.42s) ease-in-out infinite alternate;
+      animation-delay: var(--flap-delay, 0s);
+    }
+
+    @keyframes flyAcross {
+      0% {
+        transform: translate(0, 0) scale(var(--bird-scale, 1)) rotate(-12deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: var(--bird-opacity, 0.65);
+      }
+      85% {
+        opacity: var(--bird-opacity, 0.65);
+      }
+      100% {
+        transform: translate(calc(100vw + 160px), var(--end-y, -260px)) scale(var(--bird-scale, 1)) rotate(-8deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes flapWings {
+      0% {
+        transform: scaleY(1);
+      }
+      100% {
+        transform: scaleY(-0.55);
+      }
+    }
+
+     .equalizer {
+      display: none;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .music-btn.playing .equalizer {
+      display: inline-flex;
+    }
+
+    .equalizer span {
+      width: 3px;
+      height: 4px;
+      background: #e11d48;
+      border-radius: 2px;
+      animation: eqBounce 0.6s ease-in-out infinite alternate;
+    }
+
+    .equalizer span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .equalizer span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes eqBounce {
+      0% {
+        height: 4px;
+      }
+      100% {
+        height: 12px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- AUDIO LAGU -->
+  <audio id="bgMusic" loop preload="auto">
+    <source src="backsound.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- TOMBOL PLAY/PAUSE MUSIK -->
+  <button class="music-btn" id="musicBtn" type="button" aria-label="Putar atau jeda musik">
+    <span class="music-icon">🎵</span>
+    <span id="musicLabel">Lagu</span>
+    <span class="equalizer" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+  </button>
+
+  <div class="scene" id="scene">
+    <div class="envelope-wrapper" id="envelope" aria-label="Amplop surat">
+      <div class="envelope-back"></div>
+
+      <!-- KERTAS SURAT -->
+      <div class="letter">
+        <div class="letter-content">
+          <!-- EDIT TULISAN SURAT DI SINI -->
+          <div class="letter-title">Untuk Bu Vika,</div>
+          <p class="letter-body">
+            Selamat Hari Guru Bu Vika, Selama 3 Tahun Ibu mengajari aku, baru tahun ini aku berani tulis surat untuk ibu.<br><br>
+            
+            Aku masih inget, Pertama kali lihat ibu itu saat waktu tes masuk suluh, Ga kusangka guru pengawas kelas ku waktu itu akan menjadi
+            guru yang mengajari aku selama 3 tahun<br><br>
+
+            Kalau cerita ini novel, Ibu itu punya chapter tersendiri 
+            karena ibu itu Wali kelas 10 aku, Supporter basket, pembina osnk kimia 25/26, 
+            Pembina P5 dan yang paling berkesan adalah "Guru Kimia selama 3 tahun"<br><br>
+
+            Terimakasih ya ibu, sudah mengajari dengan penuh hati selama 3 tahun, cara ibu mengajari
+            akan aku ingat terus sampai sukses nanti.<br> 
+            Terimakasih ya ibu, sudah mempercayai aku untuk mewakili tim osnk kimia selama 2 tahun walaupun belum bisa membuahkan hasil<br>
+            Terimakasih ya ibu, sudah membantu aku menemukan pelajaran yang selama ini aku cari.<br>
+            Terimakasih ya ibu, atas semangatnya menjelang masa masa TKA<br><br>
+            Jika kalau bukan salah satunya karena ibu, mungkin aku mengerjakan tes mutasi lebih serius.<br><br>
+
+            Kalau aku hal hal dari diriku yang kurang berkenan di hati ibu, tolong dimaafin ya ibu.<br><br> 
+
+            Ibu sebenarnya masih banyak yang ingin aku sampaikan, tapi sepertinya kata katanya sudah habis.
+            Tapi untuk sekali lagi, aku ingin mengucapkan...<br><br>
+
+            SELAMAT HARI GURU BU VIKA!!💜
+          </p>
+          <div class="letter-sign">— Dari Nania XII F2</div>
+        </div>
+      </div>
+
+      <!-- KANTONG DEPAN AMPLOP -->
+      <div class="pocket">
+        <div class="pocket-left"></div>
+        <div class="pocket-right"></div>
+        <div class="pocket-bottom"></div>
+      </div>
+
+      <!-- PENUTUP ATAS AMPLOP -->
+      <div class="flap"></div>
+
+      <!-- SEGEL HATI -->
+      <div class="seal">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span class="hint-text" id="hintText">Click Heart To Open</span>
+      <button class="close-btn" id="closeBtn" type="button">Thank U For Reading!</button>
+    </div>
+  </div>
+
+  <script>
+    const scene = document.getElementById("scene");
+    const envelope = document.getElementById("envelope");
+    const hintText = document.getElementById("hintText");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    const musicLabel = document.getElementById("musicLabel");
+
+    let isOpen = false;
+    let isAnimating = false;
+    let hasAutoPlayed = false;
+
+    bgMusic.volume = 0.6;
+
+    function playMusic() {
+      bgMusic
+        .play()
+        .then(() => {
+          musicBtn.classList.add("playing");
+          musicLabel.textContent = "Cheers To Youth";
+        })
+        .catch(() => {
+          musicLabel.textContent = "Putar Lagu";
+        });
+    }
+
+    function pauseMusic() {
+      bgMusic.pause();
+      musicBtn.classList.remove("playing");
+      musicLabel.textContent = "Putar Lagu";
+    }
+
+    musicBtn.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        playMusic();
+      } else {
+        pauseMusic();
+      }
+    });
+
+    function spawnHearts() {
+      const rect = envelope.getBoundingClientRect();
+      const emojis = ["❤️", "🧪", "✨", "🌸"];
+
+      for (let i = 0; i < 10; i++) {
+        setTimeout(() => {
+          const heart = document.createElement("span");
+          heart.className = "floating-heart";
+          heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+
+          const randomX = rect.left + Math.random() * rect.width;
+          const startY = rect.top + 30 + Math.random() * 40;
+
+          heart.style.left = `${randomX}px`;
+          heart.style.top = `${startY}px`;
+          document.body.appendChild(heart);
+
+          setTimeout(() => heart.remove(), 2200);
+        }, i * 100);
+      }
+    }
+
+    function openEnvelope() {
+      if (isOpen || isAnimating) return;
+      isAnimating = true;
+
+      if (!hasAutoPlayed && bgMusic.paused) {
+        playMusic();
+        hasAutoPlayed = true;
+      }
+
+      // 1. Buka penutup amplop
+      scene.classList.add("flap-open");
+
+      // 2. Tarik surat keluar dari amplop
+      setTimeout(() => {
+        scene.classList.add("letter-pull");
+        spawnHearts();
+      }, 420);
+
+      // 3. Bawa ke depan dan zoom 30% ke surat
+      setTimeout(() => {
+        scene.classList.add("letter-front", "letter-zoom");
+      }, 920);
+
+      setTimeout(() => {
+        isOpen = true;
+        isAnimating = false;
+      }, 1500);
+    }
+
+    function closeEnvelope() {
+      if (!isOpen || isAnimating) return;
+      isAnimating = true;
+
+      // 1. Kecilkan kembali dari zoom 30%
+      scene.classList.remove("letter-zoom");
+
+      // 2. Masukkan kembali surat ke dalam amplop
+      setTimeout(() => {
+        scene.classList.remove("letter-front", "letter-pull");
+      }, 480);
+
+      // 3. Tutup penutup amplop
+      setTimeout(() => {
+        scene.classList.remove("flap-open");
+      }, 980);
+
+      // 4. Hentikan lagu setelah amplop tertutup
+      setTimeout(() => {
+        pauseMusic();
+          
+        isOpen = false;
+        isAnimating = false;
+      }, 1550);
+    }
+
+    envelope.addEventListener("click", () => {
+      if (!isOpen) {
+        openEnvelope();
+      }
+    });
+
+    hintText.addEventListener("click", openEnvelope);
+    closeBtn.addEventListener("click", closeEnvelope);
+
+    // Efek sekawanan burung terbang saat website pertama kali dibuka
+    function spawnBirdsOnLoad() {
+      const birdCount = 7;
+
+      for (let i = 0; i < birdCount; i++) {
+        const bird = document.createElement("div");
+        bird.className = "bird";
+
+        const startTop = 45 + Math.random() * 40;
+        const endY = -(180 + Math.random() * 200);
+        const duration = 3.8 + Math.random() * 1.8;
+        const delay = i * 0.25 + Math.random() * 0.2;
+        const scale = 0.55 + Math.random() * 0.55;
+        const opacity = 0.4 + Math.random() * 0.35;
+
+        bird.style.top = `${startTop}vh`;
+        bird.style.setProperty("--end-y", `${endY}px`);
+        bird.style.setProperty("--fly-duration", `${duration}s`);
+        bird.style.setProperty("--fly-delay", `${delay}s`);
+        bird.style.setProperty("--bird-scale", scale.toFixed(2));
+        bird.style.setProperty("--bird-opacity", opacity.toFixed(2));
+
+        bird.innerHTML = `
+          <svg class="bird-svg" viewBox="0 0 64 36" style="--flap-speed: ${(0.35 + Math.random() * 0.15).toFixed(2)}s; --flap-delay: ${(Math.random() * 0.3).toFixed(2)}s;">
+            <path d="M4,16 Q18,4 32,20 Q46,4 60,16 Q46,9 32,23 Q18,9 4,16 Z" />
+          </svg>
+        `;
+
+        document.body.appendChild(bird);
+
+        setTimeout(() => {
+          bird.remove();
+        }, (duration + delay) * 1000 + 200);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", spawnBirdsOnLoad);
+  </script>
+</body>
+</html>
